@@ -1997,8 +1997,8 @@
       if (parts.length >= 2) {
         const prev = parts[parts.length - 2];
         const last = parts[parts.length - 1];
-        if (/ഡോക്ടർ|ഡോക്ടറെ/i.test(prev) && /ഡോക്ടർ|ഡോക്ടറെ/i.test(last) && !/കാണാൻ/i.test(last)) {
-          s = last.replace(/ഡോക്ടർ$/i, "ഡോക്ടറെ കാണാൻ");
+        if (/ഡോക്ടർ|ഡോക്ടറെ/i.test(prev) && /ഡോക്ടർ|ഡോക്ടറെ/i.test(last) && !/കാണാൻ|കാണണം/i.test(last)) {
+          s = last.replace(/ഡോക്ടർ$/i, "ഡോക്ടറെ കാണണം");
         } else if (last.length >= 3) {
           s = last;
         } else {
@@ -2015,12 +2015,36 @@
       .replace(/\s+/g, " ")
       .trim();
 
-    // Clean doctor phrasing naturally
+    // Normalize doctor verbs first
     s = s
       .replace(/കാണിക്കാനുണ്ട്/g, "കാണണം")
       .replace(/കാണിക്കാൻ\s*ഉണ്ട്/g, "കാണണം")
       .replace(/പോകാനുണ്ട്/g, "പോകണം")
       .trim();
+
+    // Smart deduplication for overlapping/refined doctor phrases:
+    // e.g. "ഡോക്ടറെ കാണണം കണ്ണ് ഡോക്ടറെ" -> "കണ്ണ് ഡോക്ടറെ കാണണം"
+    // e.g. "കണ്ണ് ഡോക്ടർ ഡോക്ടറെ കാണണം" -> "കണ്ണ് ഡോക്ടറെ കാണണം"
+    const specMatch = s.match(/(കണ്ണ്|പല്ല്|ചർമ്മം|ഹൃദയം|കുട്ടികളുടെ|ഇഎൻടി|ENT|സ്കിൻ|ഡെന്റൽ|ഐ)\s+ഡോക്ടർ(?:െ)?/i);
+    if (specMatch && /ഡോക്ടർ|ഡോക്ടറെ/i.test(s)) {
+      const specWord = specMatch[1];
+      const verb = /കാണണം/i.test(s) ? "കാണണം" : (/പോകണം/i.test(s) ? "പോകണം" : "കാണണം");
+      s = specWord + " ഡോക്ടറെ " + verb;
+    } else {
+      // General repeated noun/verb collapsing across clauses
+      const tokens = s.split(/\s+/);
+      const deduped = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        const base = tok.replace(/[െുിീാോൗം]+$/g, "");
+        const prevTok = deduped.length ? deduped[deduped.length - 1] : "";
+        const prevBase = prevTok.replace(/[െുിീാോൗം]+$/g, "");
+        if (base && prevBase && base === prevBase) continue;
+        deduped.push(tok);
+      }
+      s = deduped.join(" ");
+    }
+
     if (timeInfo && timeInfo.label) {
       s = (s ? (timeInfo.label + " " + s) : timeInfo.label).trim();
     }
@@ -2440,10 +2464,17 @@
         ? { time24: aiRemTime.value, label: formatTimeLabelFrom24(aiRemTime.value) }
         : parsed.timeInfo;
       let subject = rawMatter ? smartRefineSubject(parsed.subject, timeInfo).replace(/(?:—\s*){2,}/g, "— ").replace(/[—\s]+$/g, "").trim() : "";
-      if (subject && timeInfo && timeInfo.label) {
-        subject = subject.replace(new RegExp("\\s*—\\s*" + timeInfo.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), "").trim();
-        if (!subject.startsWith(timeInfo.label)) {
-          subject = (timeInfo.label + " " + subject).trim();
+      if (subject) {
+        const specM = subject.match(/(കണ്ണ്|പല്ല്|ചർമ്മം|ഹൃദയം|കുട്ടികളുടെ|ഇഎൻടി|ENT|സ്കിൻ|ഡെന്റൽ|ഐ)\s+ഡോക്ടർ(?:െ)?/i);
+        if (specM && /ഡോക്ടർ|ഡോക്ടറെ/i.test(subject)) {
+          const verb = /പോകണം/i.test(subject) ? "പോകണം" : "കാണണം";
+          const prefixTime = (timeInfo && timeInfo.label) ? (timeInfo.label + " ") : "";
+          subject = prefixTime + specM[1] + " ഡോക്ടറെ " + verb;
+        } else if (timeInfo && timeInfo.label) {
+          subject = subject.replace(new RegExp("\\s*—\\s*" + timeInfo.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), "").trim();
+          if (!subject.startsWith(timeInfo.label)) {
+            subject = (timeInfo.label + " " + subject).trim();
+          }
         }
       }
 
