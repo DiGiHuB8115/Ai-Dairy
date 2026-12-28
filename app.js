@@ -2200,7 +2200,7 @@
     }
 
     // Voice auto-save trigger
-    if (/സേവ്\s*ആക്കിക്കോളൂ|സേവ്\s*ആക്കാം|സേവ്\s*ചെയ്യൂ|സേവ്\s*ചെയ്യാം|ഓക്കേ\s*സേവ്|save\s*now|save\s*it/i.test(t)) {
+    if (/സേവ്\s*(?:ചെയ്തോളൂ|ചെയ്തോളി|ചെയ്യൂ|ചെയ്യാം|ചെയ്യ്|ചെയ്|ആക്കിക്കോളൂ|ആക്കാം|ആക്കൂ|ആക്കി|ആക്ക്)|ഓക്കേ\s*സേവ്|സേവ്\s*ബട്ടൺ|save\s*now|save\s*it|save\s*please/i.test(t)) {
       setTimeout(function () { if (aiConfirmBtn) aiConfirmBtn.click(); }, 250);
     }
     renderAiLivePreview();
@@ -2399,7 +2399,7 @@
       const timeInfo = (aiRemTime && aiRemTime.value)
         ? { time24: aiRemTime.value, label: formatTimeLabelFrom24(aiRemTime.value) }
         : parsed.timeInfo;
-      const subject = rawMatter ? smartRefineSubject(parsed.subject, null).replace(/(?:—\s*){2,}/g, "— ").replace(/[—\s]+$/g, "").trim() : "";
+      const subject = rawMatter ? smartRefineSubject(parsed.subject, timeInfo).replace(/(?:—\s*){2,}/g, "— ").replace(/[—\s]+$/g, "").trim() : "";
 
       const wantsEditTime = /മാറ്റി|change|edit|എഡിറ്റ്/i.test(cmdRaw) && timeInfo;
       const wantsBellOnly = /ബെൽ|bell/i.test(cmdRaw) && !subject;
