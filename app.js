@@ -1865,7 +1865,7 @@
   } catch (e) {}
 
 
-  // ===== AI 2-Step Voice Assistant (Continuous + Smart Filter + Green Glow) =====
+  // ===== AI 2-Step Voice Assistant (v49: Exact Time, Clean Text, Voice Edit & Inline Bell) =====
   const aiMicBtn = document.getElementById("aiMicBtn");
   const aiAssistantModal = document.getElementById("aiAssistantModal");
   const aiCloseBtn = document.getElementById("aiCloseBtn");
@@ -1898,38 +1898,74 @@
     { k: ["വയലറ്റ്", "പർപ്പിൾ", "purple", "violet"], v: "#7c3aed" }
   ];
 
-  const ML_NUM_WORDS = {
+  const AI_TIME_WORDS = {
     "ഒന്ന്": 1, "ഒന്നാം": 1, "രണ്ട്": 2, "രണ്ടാം": 2, "മൂന്ന്": 3, "മൂന്നാം": 3,
     "നാല്": 4, "നാലാം": 4, "അഞ്ച്": 5, "അഞ്ചാം": 5, "ആറ്": 6, "ആറാം": 6,
-    "ഏഴ്": 7, "ഏഴാം": 7, "എട്ട്": 8, "എട്ടാം": 8, "ഒമ്പത്": 9, "ഒൻപത്": 9, "ഒമ്പതാം": 9, "ഒൻപതാം": 9,
-    "പത്ത്": 10, "പത്താം": 10, "പതിനൊന്ന്": 11, "പതിനൊന്നാം": 11, "പന്ത്രണ്ട്": 12, "പന്ത്രണ്ടാം": 12,
-    "പതിമൂന്ന്": 13, "പതിമൂന്നാം": 13, "പതിനാല്": 14, "പതിനാലാം": 14, "പതിനഞ്ച്": 15, "പതിനഞ്ചാം": 15,
-    "പതിനാറ്": 16, "പതിനാറാം": 16, "പതിനേഴ്": 17, "പതിനേഴാം": 17, "പതിനെട്ട്": 18, "പതിനെട്ടാം": 18,
-    "പത്തൊമ്പത്": 19, "പത്തൊമ്പതാം": 19, "ഇരുപത്": 20, "ഇരുപതാം": 20,
-    "ഇരുപത്തിയൊന്ന്": 21, "ഇരുപത്തിയൊന്നാം": 21, "ഇരുപത്തിരണ്ട്": 22, "ഇരുപത്തിരണ്ടാം": 22,
-    "ഇരുപത്തിമൂന്ന്": 23, "ഇരുപത്തിമൂന്നാം": 23, "ഇരുപത്തിനാല്": 24, "ഇരുപത്തിനാലാം": 24,
-    "ഇരുപത്തിയഞ്ച്": 25, "ഇരുപത്തിയഞ്ചാം": 25, "ഇരുപത്തിയാറ്": 26, "ഇരുപത്തിയാറാം": 26,
-    "ഇരുപത്തിയേഴ്": 27, "ഇരുപത്തിയേഴാം": 27, "ഇരുപത്തിയെട്ട്": 28, "ഇരുപത്തിയെട്ടാം": 28,
-    "ഇരുപത്തിയൊമ്പത്": 29, "ഇരുപത്തിയൊമ്പതാം": 29, "മുപ്പത്": 30, "മുപ്പതാം": 30,
-    "മുപ്പത്തിയൊന്ന്": 31, "മുപ്പത്തിയൊന്നാം": 31
+    "ഏഴ്": 7, "ഏഴാം": 7, "എട്ട്": 8, "എട്ടാം": 8, "ഒമ്പത്": 9, "ഒൻപത്": 9,
+    "പത്ത്": 10, "പതിനൊന്ന്": 11, "പന്ത്രണ്ട്": 12
   };
 
-  function smartRefineSubject(text) {
+  function parseSpokenTime(text) {
+    const src = String(text || "");
+    let hh = null, mm = 0, matchedPhrase = "";
+    const isPm = /വൈകിട്ട്|രാത്രി|ഉച്ചയ്ക്ക്|pm/i.test(src);
+    const isAm = /രാവിലെ|am/i.test(src);
+
+    const numMatch = src.match(/(\d{1,2})(?::(\d{2}))?\s*(?:മണിക്ക്|മണി|am|pm)/i);
+    if (numMatch) {
+      hh = parseInt(numMatch[1], 10);
+      mm = numMatch[2] ? parseInt(numMatch[2], 10) : 0;
+      matchedPhrase = numMatch[0];
+    } else {
+      const words = Object.keys(AI_TIME_WORDS).sort(function (a, b) { return b.length - a.length; });
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        const re = new RegExp(w + "\\s*(?:മണിക്ക്|മണി)", "i");
+        const m = src.match(re);
+        if (m) {
+          hh = AI_TIME_WORDS[w];
+          matchedPhrase = m[0];
+          break;
+        }
+      }
+    }
+    if (hh === null || isNaN(hh) || hh < 0 || hh > 23) return null;
+    if (isPm && hh < 12) hh += 12;
+    if (isAm && hh === 12) hh = 0;
+    const hhStr = String(hh).padStart(2, "0");
+    const mmStr = String(mm).padStart(2, "0");
+    const h12 = (hh % 12) || 12;
+    const periodMl = hh >= 12 ? "വൈകിട്ട്" : "രാവിലെ";
+    return {
+      time24: hhStr + ":" + mmStr,
+      label: periodMl + " " + h12 + (mm ? (":" + mmStr) : "") + " മണി",
+      phrase: matchedPhrase
+    };
+  }
+
+  function formatTimeLabelFrom24(t24) {
+    if (!t24 || !/^\d{1,2}:\d{2}$/.test(t24)) return "";
+    const parts = t24.split(":");
+    let hh = parseInt(parts[0], 10);
+    const mm = parts[1];
+    const periodMl = hh >= 12 ? "വൈകിട്ട്" : "രാവിലെ";
+    const h12 = (hh % 12) || 12;
+    return periodMl + " " + h12 + (mm !== "00" ? (":" + mm) : "") + " മണി";
+  }
+
+  function smartRefineSubject(text, timeInfo) {
     let s = String(text || "").trim();
     if (!s) return "";
 
-    // Remove spoken meta/correction wrappers
     s = s
       .replace(/(?:ഞാൻ\s*)?(?:പിന്നെ\s*)?(?:പറയുകയാണ്|പറഞ്ഞു|പറയുന്നു|പറഞ്ഞാൽ|പറയുമ്പോൾ|എന്നൊക്കെ|എന്നുള്ളത്|എന്നാന്ന്\s*വെച്ചാൽ)/g, " | ")
       .replace(/(?:ചിലപ്പോൾ|അതായത്|ശരിക്കും|ഒരു\s*കാര്യം|എനിക്ക്\s*പോകാനുള്ളത്|വേണമെന്നുണ്ടെങ്കിൽ)/g, " ");
 
-    // If user corrected themselves ("ഡോക്ടറെ കാണാൻ | കണ്ണ് ഡോക്ടർ"), keep the refined/last meaningful phrase and merge specialty if needed
     if (s.includes("|")) {
       const parts = s.split("|").map(function (p) { return p.trim(); }).filter(Boolean);
       if (parts.length >= 2) {
         const prev = parts[parts.length - 2];
         const last = parts[parts.length - 1];
-        // Example: prev="ഡോക്ടറെ കാണാൻ", last="കണ്ണ് ഡോക്ടർ" -> "കണ്ണ് ഡോക്ടറെ കാണാൻ"
         if (/ഡോക്ടർ|ഡോക്ടറെ/i.test(prev) && /ഡോക്ടർ|ഡോക്ടറെ/i.test(last) && !/കാണാൻ/i.test(last)) {
           s = last.replace(/ഡോക്ടർ$/i, "ഡോക്ടറെ കാണാൻ");
         } else if (last.length >= 3) {
@@ -1940,15 +1976,18 @@
       }
     }
 
-    // Collapse repeated consecutive words (e.g. "ഡോക്ടറെ കാണാൻ ഡോക്ടറെ കാണാൻ")
-    s = s.replace(/\b(\S+)\s+\1\b/g, "$1");
-    // Clean stray date/day words that might remain
+    // Remove stray "മണിക്ക്" / standalone "രാവിലെ" if not attached to a clean time label
     s = s
       .replace(/\b\d{1,2}\s*(?:-?\s*ാം|th|st|nd|rd)?\s*(?:തീയതി|തിയതി)?\b/gi, " ")
-      .replace(/\b(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\b/g, function (m) { return m; })
+      .replace(/(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)?\s*(?:\d{1,2}(?::\d{2})?\s*)?മണിക്ക്?/g, " ")
+      .replace(/\b(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*$/g, " ")
+      .replace(/\b(\S+)\s+\1\b/g, "$1")
       .replace(/\s+/g, " ")
       .trim();
 
+    if (timeInfo && timeInfo.label) {
+      s = (s ? (s + " — " + timeInfo.label) : timeInfo.label).trim();
+    }
     return s;
   }
 
@@ -2000,13 +2039,14 @@
       }
     }
 
+    const timeInfo = parseSpokenTime(txt);
     txt = txt
       .replace(/ഡേറ്റിൽ|തീയതിയിൽ|തിയതിയിൽ|തീയതി|തിയതി|എന്ന\s*ഡേറ്റിൽ|എന്ന\s*തീയതിയിൽ|ആ\s*പേജിൽ|പേജിൽ|തമാശ|ഹഹ+|ഹീഹീ+|ഓക്കേ|അതായത്|പിന്നെ|എന്താന്ന്\s*വെച്ചാൽ|ചുമ്മാ/g, " ")
       .replace(/\s+/g, " ")
       .trim();
 
-    txt = smartRefineSubject(txt);
-    return { dateStr: dateStr, subject: txt };
+    txt = smartRefineSubject(txt, timeInfo);
+    return { dateStr: dateStr, subject: txt, timeInfo: timeInfo };
   }
 
   function applyCommandTextToControls(t) {
@@ -2015,15 +2055,11 @@
     if (parsedDate.dateStr && parsedDate.dateStr !== currentDate && aiRemDate) {
       aiRemDate.value = parsedDate.dateStr;
     }
-    const tm = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|മണി)?/i);
-    if (tm && parseInt(tm[1], 10) <= 23 && aiRemTime) {
-      let hh = parseInt(tm[1], 10);
-      const mm = tm[2] ? tm[2] : "00";
-      if (/വൈകിട്ട്|രാത്രി|ഉച്ചയ്ക്ക്|pm/i.test(t) && hh < 12) hh += 12;
-      if (/രാവിലെ|am/i.test(t) && hh === 12) hh = 0;
-      aiRemTime.value = String(hh).padStart(2, "0") + ":" + mm;
+    const timeInfo = parseSpokenTime(t);
+    if (timeInfo && aiRemTime) {
+      aiRemTime.value = timeInfo.time24;
     }
-    if (/റിമൈൻഡർ|reminder|നോട്ടിഫിക്കേഷൻ|അറിയിക്കണം|notification/i.test(t) && aiRemEnable) {
+    if (/റിമൈൻഡർ|reminder|നോട്ടിഫിക്കേഷൻ|അറിയിക്കണം|notification|ബെൽ|bell/i.test(t) && aiRemEnable) {
       aiRemEnable.checked = true;
     }
     const dm = t.match(/(\d+)\s*ദിവസം/);
@@ -2073,7 +2109,7 @@
       if (aiListenStatus) {
         aiListenStatus.textContent = step === 1
           ? "Listening (1. Date & Matter) — tap mic to stop"
-          : "Listening (2. Style & Reminder) — tap mic to stop";
+          : "Listening (2. Style / Edit / Reminder) — tap mic to stop";
       }
     };
 
@@ -2093,18 +2129,16 @@
         const parsed = extractDateAndSubject(combined);
         aiMatterInput.value = parsed.subject;
         if (parsed.dateStr && aiRemDate) aiRemDate.value = parsed.dateStr;
+        if (parsed.timeInfo && aiRemTime) aiRemTime.value = parsed.timeInfo.time24;
       } else {
         aiCommandInput.value = combined;
         applyCommandTextToControls(combined);
       }
     };
 
-    aiRec.onerror = function () {
-      // Do not turn off green light on transient silence/no-speech errors
-    };
+    aiRec.onerror = function () {};
 
     aiRec.onend = function () {
-      // Keep listening continuously until the user manually stops it
       if (!aiUserStopped && aiRec) {
         try { aiRec.start(); } catch (e) {}
       } else {
@@ -2113,6 +2147,20 @@
     };
 
     try { aiRec.start(); } catch (e) { setGreenGlow(null, false); }
+  }
+
+  function appendBellToDatePage(targetDate, remId, matchText) {
+    const entry = ensurePageObj(targetDate);
+    const bellHtml = '<span class="inline-rem-bell" data-rem-id="' + String(remId) + '" contenteditable="false" title="Reminder — tap to Edit / Delete / Close"><svg viewBox="0 0 24 24"><path d="M12 22a2.2 2.2 0 0 0 2.2-2h-4.4a2.2 2.2 0 0 0 2.2 2zm6.5-6v-5c0-3.1-1.6-5.7-4.5-6.3V4a2 2 0 1 0-4 0v.7C7.1 5.3 5.5 7.9 5.5 11v5L3.5 18v1h17v-1l-2-2z"/></svg></span>';
+    let html = entry.html || (entry.text ? entry.text.replace(/\n/g, "<br>") : "");
+    if (!html) {
+      html = '<div>' + (matchText || "Reminder") + ' ' + bellHtml + '</div>';
+    } else if (html.indexOf('data-rem-id="' + String(remId) + '"') === -1) {
+      html = html + '<div>' + bellHtml + '</div>';
+    }
+    entry.html = html;
+    entry.updatedAt = Date.now();
+    saveJSON(STORAGE_KEY, pages);
   }
 
   if (aiMicBtn) aiMicBtn.addEventListener("click", function (e) {
@@ -2126,6 +2174,7 @@
     if (aiRemTag) {
       aiRemTag.innerHTML = "";
       tags.forEach(function (t) { const o = document.createElement("option"); o.value = t; o.textContent = t; aiRemTag.appendChild(o); });
+      if (tags.includes("Reminder")) aiRemTag.value = "Reminder";
     }
     aiMatterInput.value = "";
     aiCommandInput.value = "";
@@ -2162,14 +2211,21 @@
 
   if (aiConfirmBtn) aiConfirmBtn.addEventListener("click", function () {
     stopAiRec();
-    const parsed = extractDateAndSubject(aiMatterInput.value);
-    const targetDate = (aiRemDate && aiRemDate.value) || parsed.dateStr || currentDate;
-    const subject = smartRefineSubject(parsed.subject);
-    const cmdRaw = (aiCommandInput.value || "");
+    const rawMatter = (aiMatterInput.value || "").trim();
+    const cmdRaw = (aiCommandInput.value || "").trim();
     const cmd = cmdRaw.toLowerCase();
+    const parsed = extractDateAndSubject(rawMatter || cmdRaw);
+    const targetDate = (aiRemDate && aiRemDate.value) || parsed.dateStr || currentDate;
+    const timeInfo = (aiRemTime && aiRemTime.value)
+      ? { time24: aiRemTime.value, label: formatTimeLabelFrom24(aiRemTime.value) }
+      : parsed.timeInfo;
+    const subject = rawMatter ? smartRefineSubject(parsed.subject, null) : "";
 
-    const wantsBold = /ബോൾഡ്|ബോൾഡ|ബൊൾഡ്|ബോൾ|ബോള്|കട്ടി|കടുപ്പി|bold/i.test(cmdRaw + " " + (aiMatterInput.value || ""));
+    const wantsBold = /ബോൾഡ്|ബോൾഡ|ബൊൾഡ്|ബോൾ|ബോള്|കട്ടി|കടുപ്പി|bold/i.test(cmdRaw + " " + rawMatter);
     const wantsBigger = /വലുത്|വലുത|ബിഗ്|ലാർജ്|bigger|large/i.test(cmdRaw);
+    const wantsEditTime = /മാറ്റി|change|edit|എഡിറ്റ്/i.test(cmdRaw) && timeInfo;
+    const wantsBellOnly = /ബെൽ|bell/i.test(cmdRaw) && !subject;
+
     const style = {};
     if (wantsBold) { style.fontWeight = "800"; style.letterSpacing = "0.01em"; }
     if (wantsBigger) style.fontSize = "22px";
@@ -2177,12 +2233,32 @@
       if (AI_COLORS[i].k.some(function (k) { return cmd.includes(k); })) { style.color = AI_COLORS[i].v; break; }
     }
 
+    // Voice Edit mode on existing reminder/page for targetDate
+    if (wantsEditTime) {
+      const dayRems = reminders.filter(function (r) { return r && r.date === targetDate; });
+      if (dayRems.length) {
+        dayRems[0].time = timeInfo.time24;
+        saveJSON(REM_KEY, reminders);
+      }
+      const entry = ensurePageObj(targetDate);
+      if (entry.html) {
+        entry.html = entry.html.replace(/(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*\d{1,2}(?::\d{2})?\s*മണി/g, timeInfo.label);
+        entry.updatedAt = Date.now();
+        saveJSON(STORAGE_KEY, pages);
+      }
+      loadPageForDate(targetDate);
+      aiAssistantModal.classList.remove("open");
+      statusText.textContent = "Updated time to " + timeInfo.label;
+      return;
+    }
+
     let newRemId = null;
-    const hasRem = Boolean(aiRemEnable && aiRemEnable.checked && subject);
+    const hasRem = Boolean(aiRemEnable && aiRemEnable.checked);
     if (hasRem) {
+      const remTitle = subject || (reminders.find(function (r) { return r && r.date === targetDate; }) || {}).title || "Reminder";
       newRemId = Date.now();
       const chosenTag = (aiRemTag && aiRemTag.value) || "Reminder";
-      const isSpecialEvent = /birthday|anniversary|wedding|ബർത്ത്|ജന്മദിനം|വിവാഹ|വാർഷികം/i.test(chosenTag + " " + subject + " " + cmdRaw);
+      const isSpecialEvent = /birthday|anniversary|wedding|ബർത്ത്|ജന്മദിനം|വിവാഹ|വാർഷികം/i.test(chosenTag + " " + remTitle + " " + cmdRaw);
       let daysVal = parseInt((aiRemDaysBefore && aiRemDaysBefore.value) || "0", 10);
       if (isNaN(daysVal) || daysVal < 0) daysVal = isSpecialEvent ? 2 : 0;
       const newRem = {
@@ -2190,7 +2266,7 @@
         tag: chosenTag,
         date: targetDate,
         time: (aiRemTime && aiRemTime.value) || "09:00",
-        title: subject,
+        title: remTitle,
         phone: "",
         daysBefore: Math.min(365, daysVal),
         displayMode: "bell",
@@ -2205,11 +2281,11 @@
       }
     }
 
-    const entry = ensurePageObj(targetDate);
-    const styleAttr = Object.keys(style).length
-      ? ' style="' + Object.keys(style).map(function (k) { return k.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); }) + ":" + style[k]; }).join(";") + '"'
-      : "";
     if (subject) {
+      const entry = ensurePageObj(targetDate);
+      const styleAttr = Object.keys(style).length
+        ? ' style="' + Object.keys(style).map(function (k) { return k.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); }) + ":" + style[k]; }).join(";") + '"'
+        : "";
       const innerText = wantsBold ? ('<strong>' + subject + '</strong>') : subject;
       const bellHtml = newRemId
         ? ('<span class="inline-rem-bell" data-rem-id="' + String(newRemId) + '" contenteditable="false" title="Reminder — tap to Edit / Delete / Close"><svg viewBox="0 0 24 24"><path d="M12 22a2.2 2.2 0 0 0 2.2-2h-4.4a2.2 2.2 0 0 0 2.2 2zm6.5-6v-5c0-3.1-1.6-5.7-4.5-6.3V4a2 2 0 1 0-4 0v.7C7.1 5.3 5.5 7.9 5.5 11v5L3.5 18v1h17v-1l-2-2z"/></svg></span>')
@@ -2219,6 +2295,9 @@
       entry.text = ((entry.text || "") + (entry.text ? "\n" : "") + subject);
       entry.updatedAt = Date.now();
       saveJSON(STORAGE_KEY, pages);
+    } else if (wantsBellOnly || newRemId) {
+      const targetRemId = newRemId || ((reminders.find(function (r) { return r && r.date === targetDate; }) || {}).id || Date.now());
+      appendBellToDatePage(targetDate, targetRemId, "Reminder");
     }
 
     loadPageForDate(targetDate);
