@@ -196,153 +196,95 @@
     c.width = W; c.height = H;
     const ctx = c.getContext("2d");
 
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#0f2922");
-    bg.addColorStop(0.5, "#194a3b");
-    bg.addColorStop(1, "#0b1e18");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    const glow = ctx.createRadialGradient(W/2, 540, 30, W/2, 540, 380);
-    glow.addColorStop(0, "rgba(253, 224, 71, 0.30)");
-    glow.addColorStop(0.5, "rgba(212, 171, 99, 0.12)");
-    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.strokeStyle = "rgba(212, 171, 99, 0.85)";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(36, 36, W - 72, H - 72);
-    ctx.strokeStyle = "rgba(255, 244, 214, 0.45)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(50, 50, W - 100, H - 100);
-
-    const colors = ["#fde047", "#f59e0b", "#ec4899", "#34d399", "#60a5fa", "#ffffff"];
-    for (let i = 0; i < 65; i++) {
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.globalAlpha = 0.72;
-      const cx = 75 + ((i * 137) % (W - 150));
-      const cy = 75 + ((i * 89) % 340);
-      ctx.beginPath();
-      ctx.arc(cx, cy, (i % 3 === 0 ? 7 : 4.5), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    function drawBalloon(bx, by, br, col1, col2) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(bx, by + br + 8);
-      ctx.quadraticCurveTo(bx - 12, by + br + 55, bx + 6, by + br + 110);
-      ctx.strokeStyle = "rgba(255,255,255,0.45)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      const bgB = ctx.createRadialGradient(bx - br*0.3, by - br*0.3, 6, bx, by, br);
-      bgB.addColorStop(0, col1);
-      bgB.addColorStop(1, col2);
-      ctx.fillStyle = bgB;
-      ctx.beginPath();
-      ctx.ellipse(bx, by, br * 0.88, br, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    drawBalloon(150, 210, 52, "#fde68a", "#d97706");
-    drawBalloon(750, 200, 52, "#fbcfe8", "#db2777");
-    drawBalloon(210, 290, 38, "#6ee7b7", "#059669");
-    drawBalloon(690, 285, 38, "#93c5fd", "#2563eb");
-
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath(); ctx.ellipse(W/2, 668, 225, 34, 0, 0, Math.PI*2); ctx.fill();
-    const plateGrad = ctx.createLinearGradient(W/2 - 210, 640, W/2 + 210, 670);
-    plateGrad.addColorStop(0, "#e5e7eb"); plateGrad.addColorStop(0.5, "#ffffff"); plateGrad.addColorStop(1, "#9ca3af");
-    ctx.fillStyle = plateGrad;
-    ctx.beginPath(); ctx.ellipse(W/2, 650, 210, 28, 0, 0, Math.PI*2); ctx.fill();
-
-    const tier1 = ctx.createLinearGradient(W/2 - 150, 530, W/2 + 150, 645);
-    tier1.addColorStop(0, "#7c2d12"); tier1.addColorStop(0.45, "#b45309"); tier1.addColorStop(1, "#451a03");
-    ctx.fillStyle = tier1;
-    ctx.beginPath(); ctx.roundRect(W/2 - 155, 535, 310, 110, 22); ctx.fill();
-    ctx.fillStyle = "#fffbeb";
-    ctx.beginPath(); ctx.roundRect(W/2 - 158, 525, 316, 36, 18); ctx.fill();
-    for (let dx = -125; dx <= 125; dx += 50) {
-      ctx.beginPath(); ctx.arc(W/2 + dx, 560, 16, 0, Math.PI); ctx.fill();
-    }
-
-    const tier2 = ctx.createLinearGradient(W/2 - 105, 430, W/2 + 105, 535);
-    tier2.addColorStop(0, "#9d174d"); tier2.addColorStop(0.5, "#ec4899"); tier2.addColorStop(1, "#831843");
-    ctx.fillStyle = tier2;
-    ctx.beginPath(); ctx.roundRect(W/2 - 105, 438, 210, 92, 18); ctx.fill();
-    ctx.fillStyle = "#fef3c7";
-    ctx.beginPath(); ctx.roundRect(W/2 - 108, 428, 216, 30, 15); ctx.fill();
-    for (let dx = -80; dx <= 80; dx += 40) {
-      ctx.beginPath(); ctx.arc(W/2 + dx, 458, 12, 0, Math.PI); ctx.fill();
-    }
-
-    [-46, 0, 46].forEach(function (ox) {
-      const cx = W/2 + ox;
-      ctx.fillStyle = "#fde047";
-      ctx.fillRect(cx - 8, 368, 16, 62);
-      ctx.fillStyle = "#f59e0b";
-      ctx.fillRect(cx - 2, 368, 4, 62);
-      const fGrad = ctx.createRadialGradient(cx, 352, 2, cx, 352, 22);
-      fGrad.addColorStop(0, "#ffffff");
-      fGrad.addColorStop(0.35, "#fde047");
-      fGrad.addColorStop(0.7, "#f97316");
-      fGrad.addColorStop(1, "rgba(249,115,22,0)");
-      ctx.fillStyle = fGrad;
-      ctx.beginPath(); ctx.arc(cx, 352, 22, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = "#fef08a";
-      ctx.beginPath(); ctx.ellipse(cx, 352, 6, 13, 0, 0, Math.PI*2); ctx.fill();
-    });
-
-    const isBday = rem.tag === "Birthday";
-    const isAnniv = rem.tag === "Anniversary";
-    const heading = isBday ? "HAPPY BIRTHDAY" : (isAnniv ? "HAPPY ANNIVERSARY" : rem.tag.toUpperCase());
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#fde047";
-    ctx.font = "700 54px Georgia, serif";
-    ctx.shadowColor = "rgba(0,0,0,0.45)";
-    ctx.shadowBlur = 14;
-    ctx.fillText(heading, W/2, 165);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "700 66px Georgia, serif";
-    ctx.fillText(rem.title, W/2, 255);
-    ctx.shadowBlur = 0;
-
+    const labelStr = ((rem.tag || "") + " " + (rem.title || "")).toLowerCase();
+    const isBday = rem.tag === "Birthday" || /birthday|ബർത്ത്|ജന്മദിനം/.test(labelStr);
+    const isWedding = rem.tag === "Wedding" || /wedding|വിവാഹ|കല്യാണം/.test(labelStr);
+    const isAnniv = rem.tag === "Anniversary" || /anniversary|വാർഷികം/.test(labelStr);
+    const isWedAnniv = isWedding && isAnniv;
     const dateStr = occDt ? formatShortDate(occDt) : rem.date;
-    ctx.fillStyle = "rgba(212, 171, 99, 0.28)";
-    ctx.beginPath(); ctx.roundRect(W/2 - 140, 282, 280, 44, 22); ctx.fill();
-    ctx.strokeStyle = "rgba(253, 224, 71, 0.7)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = "#fef3c7";
-    ctx.font = "700 22px sans-serif";
-    ctx.fillText(dateStr, W/2, 312);
 
-    ctx.fillStyle = "#fef9c3";
-    ctx.font = "600 28px sans-serif";
-    const line1 = isBday
-      ? "Wishing you joy, good health,"
-      : (isAnniv ? "Wishing you endless love & happiness" : "Sending you warm wishes");
-    const line2 = isBday
-      ? "and a wonderful year ahead!"
-      : (isAnniv ? "on your special day!" : "for a great day ahead!");
-    ctx.fillText(line1, W/2, 775);
-    ctx.fillText(line2, W/2, 818);
+    if (isBday) {
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#0f2922"); bg.addColorStop(0.5, "#194a3b"); bg.addColorStop(1, "#0b1e18");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(212, 171, 99, 0.85)"; ctx.lineWidth = 6; ctx.strokeRect(36, 36, W - 72, H - 72);
+      const colors = ["#fde047", "#f59e0b", "#ec4899", "#34d399", "#60a5fa", "#ffffff"];
+      for (let i = 0; i < 60; i++) {
+        ctx.fillStyle = colors[i % colors.length]; ctx.globalAlpha = 0.72;
+        ctx.beginPath(); ctx.arc(75 + ((i * 137) % (W - 150)), 75 + ((i * 89) % 340), (i % 3 === 0 ? 7 : 4.5), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Cake
+      ctx.fillStyle = "#7c2d12"; ctx.beginPath(); ctx.roundRect(W/2 - 155, 535, 310, 110, 22); ctx.fill();
+      ctx.fillStyle = "#fffbeb"; ctx.beginPath(); ctx.roundRect(W/2 - 158, 525, 316, 36, 18); ctx.fill();
+      ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.roundRect(W/2 - 105, 438, 210, 92, 18); ctx.fill();
+      ctx.fillStyle = "#fef3c7"; ctx.beginPath(); ctx.roundRect(W/2 - 108, 428, 216, 30, 15); ctx.fill();
+      [-46, 0, 46].forEach(function (ox) {
+        const cx = W/2 + ox;
+        ctx.fillStyle = "#fde047"; ctx.fillRect(cx - 8, 368, 16, 62);
+        ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(cx, 352, 14, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fde047"; ctx.font = "700 54px Georgia, serif"; ctx.fillText("HAPPY BIRTHDAY", W/2, 165);
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 66px Georgia, serif"; ctx.fillText(rem.title, W/2, 255);
+      ctx.fillStyle = "#fef3c7"; ctx.font = "700 24px sans-serif"; ctx.fillText(dateStr, W/2, 312);
+      ctx.fillStyle = "#fef9c3"; ctx.font = "600 28px sans-serif"; ctx.fillText("Wishing you joy, good health & a wonderful year ahead!", W/2, 795);
+      ctx.fillStyle = "#a7f3d0"; ctx.font = "600 28px sans-serif"; ctx.fillText("സന്തോഷവും ആരോഗ്യവും നിറഞ്ഞ ജന്മദിനാശംസകൾ!", W/2, 875);
+    } else if (isWedAnniv || isWedding) {
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#4c0519"); bg.addColorStop(0.5, "#881337"); bg.addColorStop(1, "#3b0764");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.85)"; ctx.lineWidth = 6; ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = "rgba(255, 241, 242, 0.45)"; ctx.lineWidth = 2; ctx.strokeRect(52, 52, W - 104, H - 104);
+      // Interlocked Wedding Rings
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(W/2 - 58, 520, 88, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.beginPath(); ctx.arc(W/2 + 58, 520, 88, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.moveTo(W/2 + 58, 412); ctx.lineTo(W/2 + 76, 434); ctx.lineTo(W/2 + 58, 456); ctx.lineTo(W/2 + 40, 434); ctx.closePath(); ctx.fill();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fde047"; ctx.font = "700 46px Georgia, serif";
+      ctx.fillText(isWedAnniv ? "HAPPY WEDDING ANNIVERSARY" : "WEDDING GREETINGS", W/2, 165);
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 62px Georgia, serif"; ctx.fillText(rem.title, W/2, 260);
+      ctx.fillStyle = "#ffe4e6"; ctx.font = "700 24px sans-serif"; ctx.fillText(dateStr, W/2, 320);
+      ctx.fillStyle = "#fef9c3"; ctx.font = "600 28px sans-serif"; ctx.fillText("Wishing you a lifetime of love & togetherness!", W/2, 790);
+      ctx.fillStyle = "#fbcfe8"; ctx.font = "600 28px sans-serif"; ctx.fillText("സ്നേഹവും സന്തോഷവും നിറഞ്ഞ വിവാഹ വാർഷികാശംസകൾ!", W/2, 870);
+    } else if (isAnniv) {
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#1e1b4b"); bg.addColorStop(0.5, "#312e81"); bg.addColorStop(1, "#0f172a");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.85)"; ctx.lineWidth = 6; ctx.strokeRect(36, 36, W - 72, H - 72);
+      // Elegant gold emblem
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(W/2, 520, 110, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fde047"; ctx.font = "700 72px Georgia, serif"; ctx.textAlign = "center";
+      ctx.fillText("★", W/2, 545);
+      ctx.fillStyle = "#fde047"; ctx.font = "700 50px Georgia, serif"; ctx.fillText("HAPPY ANNIVERSARY", W/2, 165);
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 62px Georgia, serif"; ctx.fillText(rem.title, W/2, 260);
+      ctx.fillStyle = "#e0e7ff"; ctx.font = "700 24px sans-serif"; ctx.fillText(dateStr, W/2, 320);
+      ctx.fillStyle = "#fef9c3"; ctx.font = "600 28px sans-serif"; ctx.fillText("Celebrating this special milestone with warm wishes!", W/2, 790);
+      ctx.fillStyle = "#c7d2fe"; ctx.font = "600 28px sans-serif"; ctx.fillText("ഹൃദയം നിറഞ്ഞ വാർഷികാശംസകൾ!", W/2, 870);
+    } else {
+      // Clean Professional Reminder Card (NO cake/balloons!)
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#0f172a"); bg.addColorStop(0.5, "#1e293b"); bg.addColorStop(1, "#0f172a");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 6; ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.beginPath(); ctx.roundRect(W/2 - 120, 400, 240, 240, 48); ctx.fill();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#38bdf8"; ctx.font = "700 46px sans-serif"; ctx.fillText("REMINDER • " + (rem.tag || "NOTE").toUpperCase(), W/2, 185);
+      ctx.fillStyle = "#ffffff"; ctx.font = "700 58px Georgia, serif"; ctx.fillText(rem.title, W/2, 290);
+      ctx.fillStyle = "#fde047"; ctx.font = "700 32px sans-serif"; ctx.fillText("📅 " + dateStr + (rem.time ? ("  •  ⏰ " + rem.time) : ""), W/2, 530);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "600 28px sans-serif"; ctx.fillText("Gentle Reminder from Digital Diary 2027", W/2, 790);
+    }
 
-    ctx.fillStyle = "#a7f3d0";
-    ctx.font = "600 28px sans-serif";
-    const mlLine = isBday
-      ? "സന്തോഷവും ആരോഗ്യവും നിറഞ്ഞ ജന്മദിനാശംസകൾ!"
-      : (isAnniv ? "സ്നേഹവും സന്തോഷവും നിറഞ്ഞ വാർഷികാശംസകൾ!" : "എല്ലാവിധ ആശംസകളും!");
-    ctx.fillText(mlLine, W/2, 895);
-
+    ctx.textAlign = "center";
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.font = "600 18px sans-serif";
     ctx.fillText("Digital Diary 2027", W/2, 995);
-
     return c.toDataURL("image/png");
   }
 
@@ -2105,7 +2047,7 @@
     aiCommandInput.value = "";
     aiRemDate.value = currentDate;
     aiRemTime.value = "09:00";
-    aiRemDaysBefore.value = "2";
+    aiRemDaysBefore.value = "0";
     if (aiRemEnable) aiRemEnable.checked = false;
     if (aiRemNotifyBar) aiRemNotifyBar.checked = true;
     if (aiRemRepeatYearly) aiRemRepeatYearly.checked = false;
@@ -2139,13 +2081,44 @@
     const parsed = extractDateAndSubject(aiMatterInput.value);
     const targetDate = (aiRemDate && aiRemDate.value) || parsed.dateStr || currentDate;
     const subject = parsed.subject;
-    const cmd = (aiCommandInput.value || "").toLowerCase();
+    const cmdRaw = (aiCommandInput.value || "");
+    const cmd = cmdRaw.toLowerCase();
 
+    const wantsBold = /ബോൾഡ്|ബോൾഡ|ബൊൾഡ്|കട്ടി|കടുപ്പി|bold/i.test(cmdRaw);
+    const wantsBigger = /വലുത്|വലുത|ബിഗ്|ലാർജ്|bigger|large/i.test(cmdRaw);
     const style = {};
-    if (/ബോൾഡ്|bold/i.test(cmd)) style.fontWeight = "700";
-    if (/വലുത്|വലുത|bigger|large/i.test(cmd)) style.fontSize = "22px";
+    if (wantsBold) style.fontWeight = "700";
+    if (wantsBigger) style.fontSize = "22px";
     for (let i = 0; i < AI_COLORS.length; i++) {
       if (AI_COLORS[i].k.some(function (k) { return cmd.includes(k); })) { style.color = AI_COLORS[i].v; break; }
+    }
+
+    let newRemId = null;
+    const hasRem = Boolean(aiRemEnable && aiRemEnable.checked && subject);
+    if (hasRem) {
+      newRemId = Date.now();
+      const chosenTag = (aiRemTag && aiRemTag.value) || "Meeting";
+      const isSpecialEvent = /birthday|anniversary|wedding|ബർത്ത്|ജന്മദിനം|വിവാഹ|വാർഷികം/i.test(chosenTag + " " + subject + " " + cmdRaw);
+      let daysVal = parseInt((aiRemDaysBefore && aiRemDaysBefore.value) || "0", 10);
+      if (isNaN(daysVal) || daysVal < 0) daysVal = isSpecialEvent ? 2 : 0;
+      const newRem = {
+        id: newRemId,
+        tag: chosenTag,
+        date: targetDate,
+        time: (aiRemTime && aiRemTime.value) || "09:00",
+        title: subject,
+        phone: "",
+        daysBefore: Math.min(365, daysVal),
+        displayMode: "bell",
+        repeatYearly: Boolean(aiRemRepeatYearly && aiRemRepeatYearly.checked),
+        notifyBar: Boolean(aiRemNotifyBar ? aiRemNotifyBar.checked : true)
+      };
+      reminders.unshift(newRem);
+      saveJSON(REM_KEY, reminders);
+      if (newRem.notifyBar) {
+        requestNotificationPermissionIfNeeded();
+        setTimeout(triggerMobileReminderNotifications, 400);
+      }
     }
 
     const entry = ensurePageObj(targetDate);
@@ -2153,31 +2126,15 @@
       ? ' style="' + Object.keys(style).map(function (k) { return k.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); }) + ":" + style[k]; }).join(";") + '"'
       : "";
     if (subject) {
-      const lineHtml = '<div><span class="diary-styled-span"' + styleAttr + '>' + subject + '</span></div>';
+      const innerText = wantsBold ? ('<strong>' + subject + '</strong>') : subject;
+      const bellHtml = newRemId
+        ? ('<span class="inline-rem-bell" data-rem-id="' + String(newRemId) + '" contenteditable="false" title="Reminder — tap to Edit / Delete / Close"><svg viewBox="0 0 24 24"><path d="M12 22a2.2 2.2 0 0 0 2.2-2h-4.4a2.2 2.2 0 0 0 2.2 2zm6.5-6v-5c0-3.1-1.6-5.7-4.5-6.3V4a2 2 0 1 0-4 0v.7C7.1 5.3 5.5 7.9 5.5 11v5L3.5 18v1h17v-1l-2-2z"/></svg></span>')
+        : "";
+      const lineHtml = '<div><span class="diary-styled-span"' + styleAttr + '>' + innerText + '</span>' + bellHtml + '</div>';
       entry.html = (entry.html || (entry.text ? entry.text.replace(/\n/g, "<br>") : "")) + lineHtml;
       entry.text = ((entry.text || "") + (entry.text ? "\n" : "") + subject);
       entry.updatedAt = Date.now();
       saveJSON(STORAGE_KEY, pages);
-    }
-
-    if (aiRemEnable && aiRemEnable.checked && subject) {
-      reminders.unshift({
-        id: Date.now(),
-        tag: (aiRemTag && aiRemTag.value) || "Meeting",
-        date: targetDate,
-        time: (aiRemTime && aiRemTime.value) || "09:00",
-        title: subject,
-        phone: "",
-        daysBefore: Math.max(0, Math.min(365, parseInt((aiRemDaysBefore && aiRemDaysBefore.value) || "2", 10))),
-        displayMode: "bell",
-        repeatYearly: Boolean(aiRemRepeatYearly && aiRemRepeatYearly.checked),
-        notifyBar: Boolean(aiRemNotifyBar ? aiRemNotifyBar.checked : true)
-      });
-      saveJSON(REM_KEY, reminders);
-      if (aiRemNotifyBar && aiRemNotifyBar.checked) {
-        requestNotificationPermissionIfNeeded();
-        setTimeout(triggerMobileReminderNotifications, 400);
-      }
     }
 
     loadPageForDate(targetDate);

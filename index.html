@@ -763,7 +763,7 @@
               <input type="time" id="remTimeInput" class="panel-input" value="09:00" title="Reminder Time" />
             </div>
             <div class="form-row">
-              <input type="number" id="remDaysBefore" class="panel-input" min="0" max="365" value="2" placeholder="Countdown days before" />
+              <input type="number" id="remDaysBefore" class="panel-input" min="0" max="365" value="0" placeholder="Countdown days before" />
               <select id="remDisplayMode" class="panel-select">
                 <option value="bell">Date / Bell Only</option>
                 <option value="countdown">Countdown + Bell</option>
@@ -852,7 +852,7 @@
         </div>
         <div class="form-row">
           <input type="time" id="qrTimeInput" class="panel-input" value="09:00" title="Reminder Time" />
-          <input type="number" id="qrDaysBefore" class="panel-input" min="0" max="365" value="2" placeholder="Days before" />
+          <input type="number" id="qrDaysBefore" class="panel-input" min="0" max="365" value="0" placeholder="Days before" />
         </div>
         <select id="qrDisplayMode" class="panel-select">
           <option value="bell">Date / Bell Only</option>
@@ -1005,7 +1005,7 @@
           <input type="time" id="aiRemTime" class="panel-input" value="09:00" />
         </div>
         <div class="form-row">
-          <input type="number" id="aiRemDaysBefore" class="panel-input" min="0" max="365" value="2" />
+          <input type="number" id="aiRemDaysBefore" class="panel-input" min="0" max="365" value="0" />
           <select id="aiRemTag" class="panel-select"></select>
         </div>
         <label class="checkbox-row"><input type="checkbox" id="aiRemEnable" /> Reminder</label>
@@ -1020,6 +1020,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="./app.js?v=45"></script>
+  <script src="./app.js?v=46"></script>
 </body>
 </html>
