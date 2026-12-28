@@ -1939,7 +1939,7 @@
   function parseSpokenTime(text) {
     const src = String(text || "");
     let hh = null, mm = 0, matchedPhrase = "";
-    const isPm = /വൈകിട്ട്|രാത്രി|ഉച്ചയ്ക്ക്|pm/i.test(src);
+    const isPm = /വൈകുന്നേരം|വൈകുന്നേരത്തെ|വൈകുന്നേര|വൈകിട്ട്|സന്ധ്യ|രാത്രി|ഉച്ചയ്ക്ക്|ഉച്ചകഴിഞ്ഞ്|pm/i.test(src);
     const isAm = /രാവിലെ|am/i.test(src);
 
     const numMatch = src.match(/(\d{1,2})(?::(\d{2}))?\s*(?:മണിക്ക്|മണി|am|pm)/i);
@@ -2009,8 +2009,8 @@
 
     s = s
       .replace(/\b\d{1,2}\s*(?:-?\s*ാം|th|st|nd|rd)?\s*(?:തീയതി|തിയതി)?\b/gi, " ")
-      .replace(/(?:—\s*)?(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)?\s*(?:\d{1,2}(?::\d{2})?\s*)?(?:മണിക്ക്|മണി|am|pm)/gi, " ")
-      .replace(/\b(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*$/g, " ")
+      .replace(/(?:—\s*)?(?:രാവിലെ|വൈകുന്നേരം|വൈകുന്നേരത്തെ|വൈകുന്നേര|വൈകിട്ട്|സന്ധ്യ|ഉച്ചയ്ക്ക്|ഉച്ചകഴിഞ്ഞ്|രാത്രി)?\s*(?:\d{1,2}(?::\d{2})?\s*)?(?:മണിക്ക്|മണി|am|pm)/gi, " ")
+      .replace(/\b(?:രാവിലെ|വൈകുന്നേരം|വൈകുന്നേരത്തെ|വൈകുന്നേര|വൈകിട്ട്|സന്ധ്യ|ഉച്ചയ്ക്ക്|ഉച്ചകഴിഞ്ഞ്|രാത്രി)\b/g, " ")
       .replace(/\b(\S+)\s+\1\b/g, "$1")
       .replace(/\s+/g, " ")
       .trim();
@@ -2494,7 +2494,7 @@
         }
         const entry = ensurePageObj(targetDate);
         if (entry.html) {
-          entry.html = entry.html.replace(/(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*\d{1,2}(?::\d{2})?\s*മണി/g, timeInfo.label);
+          entry.html = entry.html.replace(/(?:\d{1,2}(?::\d{2})?\s*(?:AM|PM)|(?:രാവിലെ|വൈകുന്നേരം|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*\d{1,2}(?::\d{2})?\s*മണി)/gi, timeInfo.label);
           entry.updatedAt = Date.now();
           saveJSON(STORAGE_KEY, pages);
         }
