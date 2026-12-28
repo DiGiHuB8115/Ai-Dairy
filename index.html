@@ -641,6 +641,46 @@
     }
     body.dark .ai-preview-box { background: rgba(255,255,255,0.06); }
 
+  
+    .ai-live-preview {
+      min-height: 52px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid var(--accent);
+      color: #1e1c19;
+      font-family: "Inter", "Noto Sans Malayalam", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      word-break: break-word;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    body.dark .ai-live-preview { background: rgba(18, 23, 21, 0.92); color: #eeebe4; }
+    .ai-live-meta {
+      display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+      font-size: 0.7rem; font-weight: 700; color: var(--muted);
+    }
+    .ai-live-chip {
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .ai-live-controls {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      justify-content: center; padding-top: 2px;
+    }
+    .ai-mini-btn {
+      min-width: 34px; height: 30px; padding: 0 8px;
+      border-radius: 8px; border: 1px solid var(--rule);
+      background: var(--paper); color: var(--ink);
+      font: inherit; font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ai-mini-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+
   </style>
 </head>
 <body>
@@ -1011,6 +1051,17 @@
         <label class="checkbox-row"><input type="checkbox" id="aiRemEnable" /> Reminder</label>
         <label class="checkbox-row"><input type="checkbox" id="aiRemNotifyBar" checked /> Notification</label>
         <label class="checkbox-row"><input type="checkbox" id="aiRemRepeatYearly" /> Repeat yearly</label>
+                <div id="aiLivePreview" class="ai-live-preview" aria-live="polite">
+          <div id="aiLiveText" style="min-height:22px;"></div>
+          <div id="aiLiveMeta" class="ai-live-meta"></div>
+        </div>
+        <div class="ai-live-controls">
+          <button type="button" id="aiSizeDownBtn" class="ai-mini-btn" title="Smaller">A-</button>
+          <span id="aiSizeBadge" class="ai-live-chip">16px</span>
+          <button type="button" id="aiSizeUpBtn" class="ai-mini-btn" title="Larger">A+</button>
+          <button type="button" id="aiBoldToggleBtn" class="ai-mini-btn" title="Bold"><strong>B</strong></button>
+          <button type="button" id="aiStyleResetBtn" class="ai-mini-btn" title="Reset style">✕</button>
+        </div>
         <div class="modal-actions">
           <button type="button" id="aiConfirmBtn" class="btn-action primary">Save</button>
           <button type="button" id="aiCancelPreviewBtn" class="btn-no">Cancel</button>
@@ -1020,6 +1071,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="./app.js?v=49"></script>
+  <script src="./app.js?v=50"></script>
 </body>
 </html>
