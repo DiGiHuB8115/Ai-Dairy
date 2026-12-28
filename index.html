@@ -225,7 +225,7 @@
     .diary-sheet.today-flash { animation: sideLightShimmer 0.72s ease-out; }
 
     #diaryEditor:empty::before { content: attr(data-placeholder); color: var(--muted); opacity: 0.55; pointer-events: none; display: block; }
-    .sel-popup { display: none; position: fixed; z-index: 120; left: 50%; transform: translateX(-50%); top: 82px; background: linear-gradient(155deg, rgba(255,255,255,0.96), rgba(235,244,240,0.92)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1.5px solid rgba(255,255,255,0.95); border-radius: 18px; padding: 8px 10px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28), inset 0 2px 3px rgba(255,255,255,0.95); align-items: center; gap: 8px; }
+    .sel-popup { display: none; position: fixed; z-index: 120; left: 50%; transform: translateX(-50%); top: 180px; background: linear-gradient(155deg, rgba(255,255,255,0.96), rgba(235,244,240,0.92)); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1.5px solid rgba(255,255,255,0.95); border-radius: 18px; padding: 8px 10px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28), inset 0 2px 3px rgba(255,255,255,0.95); align-items: center; gap: 8px; }
     body.dark .sel-popup { background: linear-gradient(155deg, rgba(31,38,36,0.96), rgba(20,24,23,0.94)); border-color: rgba(255,255,255,0.18); color: var(--ink); }
     .sel-popup.open { display: flex; flex-direction: column; animation: slideDown 0.16s ease-out; }
     .sel-popup-row { display: flex; align-items: center; gap: 8px; }
@@ -1020,6 +1020,6 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="./app.js?v=44"></script>
+  <script src="./app.js?v=45"></script>
 </body>
 </html>

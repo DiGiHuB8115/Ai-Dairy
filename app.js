@@ -1427,6 +1427,18 @@
     return hex.toLowerCase() === hexStr.toLowerCase();
   }
 
+  
+  function positionSelPopupBelowSelection(range) {
+    if (!selPopup || !range) return;
+    try {
+      const rect = range.getBoundingClientRect();
+      if (rect && rect.height > 0) {
+        const desiredTop = Math.round(rect.bottom + 14);
+        const maxTop = Math.max(90, window.innerHeight - 150);
+        selPopup.style.top = Math.min(maxTop, Math.max(90, desiredTop)) + "px";
+      }
+    } catch (e) {}
+  }
   function captureSelection() {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
@@ -1437,6 +1449,7 @@
     savedSelectionRange = range.cloneRange();
     savedSelectedText = text;
     if (selPopup) selPopup.classList.add("open");
+    positionSelPopupBelowSelection(range);
     syncToolbarStatesFromSelection();
   }
   function restoreSelection() {
@@ -1541,6 +1554,7 @@
       savedSelectionRange = range.cloneRange();
       savedSelectedText = text;
       if (selPopup) selPopup.classList.add("open");
+      positionSelPopupBelowSelection(range);
     }
   });
   diaryEditor.addEventListener("mouseup", function () { captureSelection(); });
@@ -1908,7 +1922,7 @@
   } catch (e) {}
 
 
-  // ===== AI 2-Step Voice Assistant =====
+  // ===== AI 2-Step Voice Assistant (Continuous + Smart Filter + Green Glow) =====
   const aiMicBtn = document.getElementById("aiMicBtn");
   const aiAssistantModal = document.getElementById("aiAssistantModal");
   const aiCloseBtn = document.getElementById("aiCloseBtn");
@@ -1927,7 +1941,12 @@
   const aiConfirmBtn = document.getElementById("aiConfirmBtn");
   const aiCancelPreviewBtn = document.getElementById("aiCancelPreviewBtn");
 
-  let aiRec = null, aiActiveBtn = null;
+  let aiRec = null;
+  let aiActiveBtn = null;
+  let aiActiveStep = 0;
+  let aiUserStopped = true;
+  let aiStepTranscript = "";
+
   const AI_COLORS = [
     { k: ["ചുവപ്പ്", "ചുവപ്പ", "റെഡ്", "red"], v: "#e11d48" },
     { k: ["നീല", "ബ്ലൂ", "blue"], v: "#2563eb" },
@@ -1940,82 +1959,183 @@
     let txt = String(raw || "").trim();
     let dateStr = currentDate;
     const iso = txt.match(/(\d{4}-\d{2}-\d{2})/);
-    if (iso) { dateStr = iso[1]; txt = txt.replace(iso[1], " "); }
-    else if (/നാളെ|tomorrow/i.test(txt)) { dateStr = shiftDate(getTodayStr(), 1); txt = txt.replace(/നാളെ|tomorrow/gi, " "); }
-    else if (/ഇന്ന്|today/i.test(txt)) { dateStr = getTodayStr(); txt = txt.replace(/ഇന്ന്|today/gi, " "); }
-    txt = txt.replace(/ഡേറ്റിൽ|തീയതിയിൽ|എന്ന\s*ഡേറ്റിൽ|പേജിൽ/g, " ").replace(/\s+/g, " ").trim();
+    if (iso) {
+      dateStr = iso[1];
+      txt = txt.replace(iso[1], " ");
+    } else if (/നാളെ|tomorrow/i.test(txt)) {
+      dateStr = shiftDate(getTodayStr(), 1);
+      txt = txt.replace(/നാളെ|tomorrow/gi, " ");
+    } else if (/മറ്റന്നാൾ/i.test(txt)) {
+      dateStr = shiftDate(getTodayStr(), 2);
+      txt = txt.replace(/മറ്റന്നാൾ/gi, " ");
+    } else if (/ഇന്നലെ|yesterday/i.test(txt)) {
+      dateStr = shiftDate(getTodayStr(), -1);
+      txt = txt.replace(/ഇന്നലെ|yesterday/gi, " ");
+    } else if (/ഇന്ന്|today/i.test(txt)) {
+      dateStr = getTodayStr();
+      txt = txt.replace(/ഇന്ന്|today/gi, " ");
+    }
+    // Strip date phrasing, filler words, and casual chatter
+    txt = txt
+      .replace(/ഡേറ്റിൽ|തീയതിയിൽ|എന്ന\s*ഡേറ്റിൽ|എന്ന\s*തീയതിയിൽ|ആ\s*പേജിൽ|പേജിൽ|തമാശ|ഹഹ+|ഹീഹീ+|ഓക്കേ|അതായത്|പിന്നെ|എന്താന്ന്\s*വെച്ചാൽ|ചുമ്മാ/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
     return { dateStr: dateStr, subject: txt };
   }
 
+  function applyCommandTextToControls(t) {
+    if (!t) return;
+    const parsedDate = extractDateAndSubject(t);
+    if (parsedDate.dateStr && parsedDate.dateStr !== currentDate && aiRemDate) {
+      aiRemDate.value = parsedDate.dateStr;
+    }
+    const tm = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|മണി)?/i);
+    if (tm && parseInt(tm[1], 10) <= 23 && aiRemTime) {
+      let hh = parseInt(tm[1], 10);
+      const mm = tm[2] ? tm[2] : "00";
+      if (/വൈകിട്ട്|രാത്രി|ഉച്ചയ്ക്ക്|pm/i.test(t) && hh < 12) hh += 12;
+      if (/രാവിലെ|am/i.test(t) && hh === 12) hh = 0;
+      aiRemTime.value = String(hh).padStart(2, "0") + ":" + mm;
+    }
+    if (/റിമൈൻഡർ|reminder|നോട്ടിഫിക്കേഷൻ|അറിയിക്കണം|notification/i.test(t) && aiRemEnable) {
+      aiRemEnable.checked = true;
+    }
+    const dm = t.match(/(\d+)\s*ദിവസം/);
+    if (dm && aiRemDaysBefore) aiRemDaysBefore.value = dm[1];
+    if (/റിപ്പീറ്റ്|repeat|വർഷം|yearly|birthday|ജന്മദിനം/i.test(t) && aiRemRepeatYearly) {
+      aiRemRepeatYearly.checked = true;
+    }
+  }
+
+  function setGreenGlow(btnEl, isOn) {
+    if (aiMicBtn) aiMicBtn.classList.toggle("listening", isOn);
+    if (aiStep1MicBtn) aiStep1MicBtn.classList.remove("listening");
+    if (aiStep2MicBtn) aiStep2MicBtn.classList.remove("listening");
+    if (isOn && btnEl) btnEl.classList.add("listening");
+  }
+
   function stopAiRec() {
-    if (aiRec) { try { aiRec.stop(); } catch (e) {} }
+    aiUserStopped = true;
+    if (aiRec) {
+      try { aiRec.onend = null; aiRec.stop(); } catch (e) {}
+    }
     aiRec = null;
-    if (aiMicBtn) aiMicBtn.classList.remove("listening");
-    if (aiActiveBtn) aiActiveBtn.classList.remove("listening");
     aiActiveBtn = null;
+    aiActiveStep = 0;
+    setGreenGlow(null, false);
     if (aiListenStatus) aiListenStatus.textContent = "";
   }
 
   function startAiStep(step, btnEl) {
-    if (!SpeechRecognition) return;
+    if (!SpeechRecognition) {
+      if (aiListenStatus) aiListenStatus.textContent = "Voice not supported";
+      return;
+    }
     stopAiRec();
+    aiUserStopped = false;
+    aiActiveStep = step;
     aiActiveBtn = btnEl;
+    aiStepTranscript = step === 1 ? (aiMatterInput.value || "") : (aiCommandInput.value || "");
+
     aiRec = new SpeechRecognition();
     aiRec.lang = "ml-IN";
+    aiRec.continuous = true;
+    aiRec.interimResults = true;
+
     aiRec.onstart = function () {
-      if (aiMicBtn) aiMicBtn.classList.add("listening");
-      if (btnEl) btnEl.classList.add("listening");
-      if (aiListenStatus) aiListenStatus.textContent = step === 1 ? "Listening (Date & Matter)..." : "Listening (Style / Time / Reminder)...";
-    };
-    aiRec.onresult = function (e) {
-      const t = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
-      if (!t) return;
-      if (step === 1) {
-        const parsed = extractDateAndSubject(t);
-        aiMatterInput.value = parsed.subject;
-        aiRemDate.value = parsed.dateStr;
-      } else {
-        aiCommandInput.value = t;
-        const tm = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|മണി)?/i);
-        if (tm && parseInt(tm[1], 10) <= 23) {
-          let hh = parseInt(tm[1], 10);
-          const mm = tm[2] ? tm[2] : "00";
-          if (/വൈകിട്ട്|രാത്രി|ഉച്ചയ്ക്ക്|pm/i.test(t) && hh < 12) hh += 12;
-          aiRemTime.value = String(hh).padStart(2, "0") + ":" + mm;
-        }
-        if (/റിമൈൻഡർ|reminder|നോട്ടിഫിക്കേഷൻ|അറിയിക്കണം/i.test(t) && aiRemEnable) aiRemEnable.checked = true;
-        const dm = t.match(/(\d+)\s*ദിവസം/);
-        if (dm && aiRemDaysBefore) aiRemDaysBefore.value = dm[1];
-        if (/റിപ്പീറ്റ്|repeat|വർഷം/i.test(t) && aiRemRepeatYearly) aiRemRepeatYearly.checked = true;
+      setGreenGlow(btnEl, true);
+      if (aiListenStatus) {
+        aiListenStatus.textContent = step === 1
+          ? "Listening (1. Date & Matter) — tap mic to stop"
+          : "Listening (2. Style & Reminder) — tap mic to stop";
       }
     };
-    aiRec.onend = stopAiRec;
-    aiRec.onerror = stopAiRec;
-    aiRec.start();
+
+    aiRec.onresult = function (e) {
+      let finalChunk = "";
+      let interimChunk = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const txt = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalChunk += txt + " ";
+        else interimChunk += txt;
+      }
+      if (finalChunk) {
+        aiStepTranscript = (aiStepTranscript + " " + finalChunk).replace(/\s+/g, " ").trim();
+      }
+      const combined = (aiStepTranscript + " " + interimChunk).replace(/\s+/g, " ").trim();
+      if (step === 1) {
+        const parsed = extractDateAndSubject(combined);
+        aiMatterInput.value = parsed.subject;
+        if (parsed.dateStr && aiRemDate) aiRemDate.value = parsed.dateStr;
+      } else {
+        aiCommandInput.value = combined;
+        applyCommandTextToControls(combined);
+      }
+    };
+
+    aiRec.onerror = function () {
+      // Do not turn off green light on transient silence/no-speech errors
+    };
+
+    aiRec.onend = function () {
+      // Keep listening continuously until the user manually stops it
+      if (!aiUserStopped && aiRec) {
+        try { aiRec.start(); } catch (e) {}
+      } else {
+        setGreenGlow(null, false);
+      }
+    };
+
+    try { aiRec.start(); } catch (e) { setGreenGlow(null, false); }
   }
 
   if (aiMicBtn) aiMicBtn.addEventListener("click", function (e) {
     e.preventDefault(); e.stopPropagation();
     closeAllBackgroundDrawers();
-    if (aiRec) { stopAiRec(); aiAssistantModal.classList.remove("open"); return; }
+    if (!aiUserStopped) {
+      stopAiRec();
+      aiAssistantModal.classList.remove("open");
+      return;
+    }
     if (aiRemTag) {
       aiRemTag.innerHTML = "";
       tags.forEach(function (t) { const o = document.createElement("option"); o.value = t; o.textContent = t; aiRemTag.appendChild(o); });
     }
-    aiMatterInput.value = ""; aiCommandInput.value = "";
-    aiRemDate.value = currentDate; aiRemTime.value = "09:00"; aiRemDaysBefore.value = "2";
+    aiMatterInput.value = "";
+    aiCommandInput.value = "";
+    aiRemDate.value = currentDate;
+    aiRemTime.value = "09:00";
+    aiRemDaysBefore.value = "2";
     if (aiRemEnable) aiRemEnable.checked = false;
     if (aiRemNotifyBar) aiRemNotifyBar.checked = true;
     if (aiRemRepeatYearly) aiRemRepeatYearly.checked = false;
     aiAssistantModal.classList.add("open");
     startAiStep(1, aiStep1MicBtn);
   });
-  if (aiStep1MicBtn) aiStep1MicBtn.addEventListener("click", function () { if (aiActiveBtn === aiStep1MicBtn) stopAiRec(); else startAiStep(1, aiStep1MicBtn); });
-  if (aiStep2MicBtn) aiStep2MicBtn.addEventListener("click", function () { if (aiActiveBtn === aiStep2MicBtn) stopAiRec(); else startAiStep(2, aiStep2MicBtn); });
-  if (aiCloseBtn) aiCloseBtn.addEventListener("click", function () { stopAiRec(); aiAssistantModal.classList.remove("open"); });
-  if (aiCancelPreviewBtn) aiCancelPreviewBtn.addEventListener("click", function () { stopAiRec(); aiAssistantModal.classList.remove("open"); });
+
+  if (aiStep1MicBtn) aiStep1MicBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!aiUserStopped && aiActiveStep === 1) stopAiRec();
+    else startAiStep(1, aiStep1MicBtn);
+  });
+
+  if (aiStep2MicBtn) aiStep2MicBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!aiUserStopped && aiActiveStep === 2) stopAiRec();
+    else startAiStep(2, aiStep2MicBtn);
+  });
+
+  if (aiCloseBtn) aiCloseBtn.addEventListener("click", function () {
+    stopAiRec();
+    aiAssistantModal.classList.remove("open");
+  });
+  if (aiCancelPreviewBtn) aiCancelPreviewBtn.addEventListener("click", function () {
+    stopAiRec();
+    aiAssistantModal.classList.remove("open");
+  });
 
   if (aiConfirmBtn) aiConfirmBtn.addEventListener("click", function () {
+    stopAiRec();
     const parsed = extractDateAndSubject(aiMatterInput.value);
     const targetDate = (aiRemDate && aiRemDate.value) || parsed.dateStr || currentDate;
     const subject = parsed.subject;
@@ -2061,7 +2181,6 @@
     }
 
     loadPageForDate(targetDate);
-    stopAiRec();
     aiAssistantModal.classList.remove("open");
     statusText.textContent = "Saved to " + targetDate;
   });
