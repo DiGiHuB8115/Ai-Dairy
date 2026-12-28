@@ -1896,6 +1896,8 @@
   let aiActiveStep = 0;
   let aiUserStopped = true;
   let aiStepTranscript = "";
+  let aiSaveLock = false;
+  let aiStartTimer = null;
 
   // Live style state
   let aiStyleBold = false;
@@ -2199,9 +2201,11 @@
       aiRemRepeatYearly.checked = true;
     }
 
-    // Voice auto-save trigger
-    if (/സേവ്\s*(?:ചെയ്തോളൂ|ചെയ്തോളി|ചെയ്യൂ|ചെയ്യാം|ചെയ്യ്|ചെയ്|ആക്കിക്കോളൂ|ആക്കാം|ആക്കൂ|ആക്കി|ആക്ക്)|ഓക്കേ\s*സേവ്|സേവ്\s*ബട്ടൺ|save\s*now|save\s*it|save\s*please/i.test(t)) {
-      setTimeout(function () { if (aiConfirmBtn) aiConfirmBtn.click(); }, 250);
+    // Voice auto-save trigger (fires strictly ONCE per modal session)
+    if (!aiSaveLock && /സേവ്\s*(?:ചെയ്തോളൂ|ചെയ്തോളി|ചെയ്യൂ|ചെയ്യാം|ചെയ്യ്|ചെയ്|ആക്കിക്കോളൂ|ആക്കാം|ആക്കൂ|ആക്കി|ആക്ക്)|ഓക്കേ\s*സേവ്|സേവ്\s*ബട്ടൺ|save\s*now|save\s*it|save\s*please/i.test(t)) {
+      aiSaveLock = true;
+      stopAiRec();
+      setTimeout(function () { if (aiConfirmBtn) aiConfirmBtn.click(); }, 180);
     }
     renderAiLivePreview();
   }
@@ -2215,8 +2219,10 @@
 
   function stopAiRec() {
     aiUserStopped = true;
+    if (aiStartTimer) { clearTimeout(aiStartTimer); aiStartTimer = null; }
     if (aiRec) {
-      try { aiRec.onend = null; aiRec.stop(); } catch (e) {}
+      try { aiRec.onend = null; aiRec.abort(); } catch (e) {}
+      try { aiRec.stop(); } catch (e) {}
     }
     aiRec = null;
     aiActiveBtn = null;
@@ -2291,7 +2297,19 @@
       }
     };
 
-    try { aiRec.start(); } catch (e) { setGreenGlow(null, false); }
+    // Show green glow immediately and delay start slightly so Android cleanly switches mics
+    setGreenGlow(btnEl, true);
+    if (aiListenStatus) {
+      aiListenStatus.textContent = step === 1
+        ? "Listening (1. Date & Matter) — tap mic to stop"
+        : "Listening (2. Style / Tag / Reminder) — tap mic to stop";
+    }
+    const recToStart = aiRec;
+    aiStartTimer = setTimeout(function () {
+      aiStartTimer = null;
+      if (aiUserStopped || aiRec !== recToStart) return;
+      try { recToStart.start(); } catch (e) { setGreenGlow(null, false); }
+    }, 250);
   }
 
   function appendBellToDatePage(targetDate, remId, matchText) {
@@ -2352,6 +2370,8 @@
       tags.forEach(function (t) { const o = document.createElement("option"); o.value = t; o.textContent = t; aiRemTag.appendChild(o); });
       ensureTagOption("Reminder");
     }
+    aiSaveLock = false;
+    if (aiConfirmBtn) aiConfirmBtn.dataset.saving = "0";
     aiMatterInput.value = "";
     aiCommandInput.value = "";
     aiStyleBold = false;
@@ -2390,6 +2410,9 @@
   });
 
   if (aiConfirmBtn) aiConfirmBtn.addEventListener("click", function () {
+    if (aiConfirmBtn.dataset.saving === "1") return;
+    aiConfirmBtn.dataset.saving = "1";
+    aiSaveLock = true;
     stopAiRec();
     try {
       const rawMatter = (aiMatterInput.value || "").trim();
@@ -2477,8 +2500,11 @@
 
       loadPageForDate(targetDate);
       aiAssistantModal.classList.remove("open");
+      aiConfirmBtn.dataset.saving = "0";
       statusText.textContent = "Saved to " + targetDate;
     } catch (err) {
+      aiConfirmBtn.dataset.saving = "0";
+      aiSaveLock = false;
       statusText.textContent = "Save error: " + (err && err.message ? err.message : err);
     }
   });
