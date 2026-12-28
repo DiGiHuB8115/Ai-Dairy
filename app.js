@@ -1969,7 +1969,7 @@
     const periodMl = hh >= 12 ? "വൈകിട്ട്" : "രാവിലെ";
     return {
       time24: hhStr + ":" + mmStr,
-      label: mm ? (h12 + ":" + mmStr) : String(h12),
+      label: (mm ? (h12 + ":" + mmStr) : String(h12)) + " " + (hh >= 12 ? "PM" : "AM"),
       phrase: matchedPhrase
     };
   }
@@ -1979,8 +1979,9 @@
     const parts = t24.split(":");
     let hh = parseInt(parts[0], 10);
     const mm = parts[1];
+    const period = hh >= 12 ? "PM" : "AM";
     const h12 = (hh % 12) || 12;
-    return mm !== "00" ? (h12 + ":" + mm) : String(h12);
+    return (mm !== "00" ? (h12 + ":" + mm) : String(h12)) + " " + period;
   }
 
   function smartRefineSubject(text, timeInfo) {
@@ -2014,8 +2015,14 @@
       .replace(/\s+/g, " ")
       .trim();
 
+    // Clean doctor phrasing naturally
+    s = s
+      .replace(/കാണിക്കാനുണ്ട്/g, "കാണണം")
+      .replace(/കാണിക്കാൻ\s*ഉണ്ട്/g, "കാണണം")
+      .replace(/പോകാനുണ്ട്/g, "പോകണം")
+      .trim();
     if (timeInfo && timeInfo.label) {
-      s = (s ? (s + " — " + timeInfo.label) : timeInfo.label).trim();
+      s = (s ? (timeInfo.label + " " + s) : timeInfo.label).trim();
     }
     return s;
   }
@@ -2201,11 +2208,20 @@
       aiRemRepeatYearly.checked = true;
     }
 
-    // Voice auto-save trigger (fires strictly ONCE per modal session)
-    if (!aiSaveLock && /സേവ്\s*(?:ചെയ്തോളൂ|ചെയ്തോളി|ചെയ്യൂ|ചെയ്യാം|ചെയ്യ്|ചെയ്|ആക്കിക്കോളൂ|ആക്കാം|ആക്കൂ|ആക്കി|ആക്ക്)|ഓക്കേ\s*സേവ്|സേവ്\s*ബട്ടൺ|save\s*now|save\s*it|save\s*please/i.test(t)) {
-      aiSaveLock = true;
-      stopAiRec();
-      setTimeout(function () { if (aiConfirmBtn) aiConfirmBtn.click(); }, 180);
+    // Voice auto-save trigger:
+    // - If spoken in Step 1 accidentally: move to Step 2 mic so user can set Bold/Color/Tag & final Save
+    // - If spoken in Step 2: save immediately and close modal
+    const saveCmdRe = /സേവ്\s*(?:ചെയ്തോളൂ|ചെയ്തോളി|ചെയ്യൂ|ചെയ്യാം|ചെയ്യ്|ചെയ്|ആക്കിക്കോളൂ|ആക്കാം|ആക്കൂ|ആക്കി|ആക്ക്)?|ഓക്കേ\s*സേവ്|save\s*now|save\s*it|save\s*please/i;
+    if (!aiSaveLock && saveCmdRe.test(t)) {
+      if (aiActiveStep === 1) {
+        aiCommandInput.value = t.replace(saveCmdRe, "").trim();
+        startAiStep(2, aiStep2MicBtn);
+      } else {
+        aiSaveLock = true;
+        aiCommandInput.value = t.replace(saveCmdRe, "").trim();
+        stopAiRec();
+        setTimeout(function () { if (aiConfirmBtn) aiConfirmBtn.click(); }, 120);
+      }
     }
     renderAiLivePreview();
   }
@@ -2282,7 +2298,8 @@
         }
         renderAiLivePreview();
       } else {
-        aiCommandInput.value = combined;
+        const cleanCmd = combined.replace(/സേവ്\s*(?:ചെയ്തോളൂ|ചെയ്തോളി|ചെയ്യൂ|ചെയ്യാം|ചെയ്യ്|ചെയ്|ആക്കിക്കോളൂ|ആക്കാം|ആക്കൂ|ആക്കി|ആക്ക്)?|ഓക്കേ\s*സേവ്|save\s*now|save\s*it|save\s*please/gi, "").trim();
+        aiCommandInput.value = cleanCmd;
         applyCommandTextToControls(combined);
       }
     };
@@ -2422,7 +2439,13 @@
       const timeInfo = (aiRemTime && aiRemTime.value)
         ? { time24: aiRemTime.value, label: formatTimeLabelFrom24(aiRemTime.value) }
         : parsed.timeInfo;
-      const subject = rawMatter ? smartRefineSubject(parsed.subject, timeInfo).replace(/(?:—\s*){2,}/g, "— ").replace(/[—\s]+$/g, "").trim() : "";
+      let subject = rawMatter ? smartRefineSubject(parsed.subject, timeInfo).replace(/(?:—\s*){2,}/g, "— ").replace(/[—\s]+$/g, "").trim() : "";
+      if (subject && timeInfo && timeInfo.label) {
+        subject = subject.replace(new RegExp("\\s*—\\s*" + timeInfo.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), "").trim();
+        if (!subject.startsWith(timeInfo.label)) {
+          subject = (timeInfo.label + " " + subject).trim();
+        }
+      }
 
       const wantsEditTime = /മാറ്റി|change|edit|എഡിറ്റ്/i.test(cmdRaw) && timeInfo;
       const wantsBellOnly = /ബെൽ|bell/i.test(cmdRaw) && !subject;
