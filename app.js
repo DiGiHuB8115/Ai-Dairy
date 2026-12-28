@@ -2450,6 +2450,85 @@
     aiAssistantModal.classList.remove("open");
   });
 
+  
+  function stripCorrectionMetaText(s) {
+    return String(s || "")
+      .replace(/(?:അത്\s*)?(?:അങ്ങനെയല്ല|അങ്ങനല്ല|അതല്ല|തെറ്റാണ്|തെറ്റ്\s*ഉണ്ട്|തെറ്റ്\s*പറ്റി|ശരിയല്ല|ഇങ്ങനെയാണ്|ഇങ്ങനെ\s*ആണ്|മാറ്റി\s*തരണം|മാറ്റണം|തിരുത്തണം)/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function applyVoiceCorrectionToPage(targetDate, rawText, timeInfo, styleObj, wantsBold) {
+    const entry = ensurePageObj(targetDate);
+    let html = entry.html || (entry.text ? entry.text.replace(/\n/g, "<br>") : "");
+    if (!html) return false;
+
+    const cleanRaw = stripCorrectionMetaText(rawText);
+    const parsed = extractDateAndSubject(cleanRaw);
+    const newTimeLabel = timeInfo && timeInfo.label ? timeInfo.label : "";
+
+    const blocks = html.match(/<div>[\s\S]*?<\/div>/g) || [html];
+    let targetIdx = -1;
+
+    const oldTimeMatch = rawText.match(/\b(\d{1,2}(?::\d{2})?\s*(?:AM|PM))\b/i);
+    const oldTime = oldTimeMatch ? oldTimeMatch[1].toUpperCase() : "";
+    const kwMatch = cleanRaw.match(/(ഡോക്ടർ|കണ്ണ്|ചായ|മീറ്റിംഗ്|ബർത്ത്ഡേ|യാത്ര|ബിൽ)/i);
+    const kw = kwMatch ? kwMatch[1] : "";
+
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const plain = blocks[i].replace(/<[^>]+>/g, " ");
+      if (oldTime && plain.toUpperCase().includes(oldTime)) { targetIdx = i; break; }
+      if (kw && plain.includes(kw)) { targetIdx = i; break; }
+    }
+    if (targetIdx === -1) targetIdx = blocks.length - 1;
+
+    let currentLinePlain = blocks[targetIdx].replace(/<[^>]+>/g, " ").replace(/🔔/g, "").trim();
+    const bellMatch = blocks[targetIdx].match(/<span class="inline-rem-bell"[\s\S]*?<\/span>/);
+    const bellHtml = bellMatch ? bellMatch[0] : "";
+
+    if (newTimeLabel) {
+      if (/\b\d{1,2}(?::\d{2})?\s*(?:AM|PM)\b/i.test(currentLinePlain)) {
+        currentLinePlain = currentLinePlain.replace(/\b\d{1,2}(?::\d{2})?\s*(?:AM|PM)\b/i, newTimeLabel);
+      } else {
+        currentLinePlain = (newTimeLabel + " " + currentLinePlain).trim();
+      }
+    }
+
+    const replacementSubj = parsed.subject
+      ? parsed.subject.replace(/\b\d{1,2}(?::\d{2})?\s*(?:AM|PM)\b/gi, "").trim()
+      : "";
+    if (replacementSubj && !/^(അത്|അങ്ങനെയല്ല|അതല്ല|തെറ്റ്|ശരി)$/i.test(replacementSubj)) {
+      const prefix = newTimeLabel ? (newTimeLabel + " ") : "";
+      currentLinePlain = (prefix + replacementSubj).trim();
+    }
+
+    currentLinePlain = stripCorrectionMetaText(currentLinePlain)
+      .replace(/(?:രാവിലെ|വൈകുന്നേരം|വൈകുന്നേരത്തെ|വൈകിട്ട്|സന്ധ്യ|ഉച്ചയ്ക്ക്|രാത്രി)\s*(?=\S)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const styleAttr = Object.keys(styleObj || {}).length
+      ? ' style="' + Object.keys(styleObj).map(function (k) { return k.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); }) + ":" + styleObj[k]; }).join(";") + '"'
+      : "";
+    const innerText = wantsBold ? ("<strong>" + currentLinePlain + "</strong>") : currentLinePlain;
+    blocks[targetIdx] = '<div><span class="diary-styled-span"' + styleAttr + '>' + innerText + '</span>' + bellHtml + '</div>';
+
+    entry.html = blocks.join("");
+    entry.text = blocks.map(function (b) { return b.replace(/<[^>]+>/g, "").trim(); }).join("\n");
+    entry.updatedAt = Date.now();
+    saveJSON(STORAGE_KEY, pages);
+
+    if (timeInfo && timeInfo.time24) {
+      const dayRems = reminders.filter(function (r) { return r && r.date === targetDate; });
+      if (dayRems.length) {
+        dayRems[0].time = timeInfo.time24;
+        if (replacementSubj) dayRems[0].title = currentLinePlain;
+        saveJSON(REM_KEY, reminders);
+      }
+    }
+    return true;
+  }
+
   if (aiConfirmBtn) aiConfirmBtn.addEventListener("click", function () {
     if (aiConfirmBtn.dataset.saving === "1") return;
     aiConfirmBtn.dataset.saving = "1";
@@ -2478,7 +2557,9 @@
         }
       }
 
-      const wantsEditTime = /മാറ്റി|change|edit|എഡിറ്റ്/i.test(cmdRaw) && timeInfo;
+      const correctionSource = (cmdRaw + " " + rawMatter).trim();
+      const wantsCorrection = /അങ്ങനെയല്ല|അങ്ങനല്ല|അതല്ല|തെറ്റാണ്|തെറ്റ്|ശരിയല്ല|ഇങ്ങനെയാണ്|മാറ്റി|change|edit|എഡിറ്റ്/i.test(correctionSource);
+      const wantsEditTime = wantsCorrection && timeInfo;
       const wantsBellOnly = /ബെൽ|bell/i.test(cmdRaw) && !subject;
 
       const style = {};
@@ -2486,22 +2567,15 @@
       if (aiStyleSize && aiStyleSize !== 16) style.fontSize = aiStyleSize + "px";
       if (aiStyleColor) style.color = aiStyleColor;
 
-      if (wantsEditTime) {
-        const dayRems = reminders.filter(function (r) { return r && r.date === targetDate; });
-        if (dayRems.length) {
-          dayRems[0].time = timeInfo.time24;
-          saveJSON(REM_KEY, reminders);
+      if (wantsCorrection) {
+        const fixed = applyVoiceCorrectionToPage(targetDate, correctionSource, timeInfo, style, aiStyleBold);
+        if (fixed) {
+          loadPageForDate(targetDate);
+          aiAssistantModal.classList.remove("open");
+          aiConfirmBtn.dataset.saving = "0";
+          statusText.textContent = "Corrected entry on " + targetDate;
+          return;
         }
-        const entry = ensurePageObj(targetDate);
-        if (entry.html) {
-          entry.html = entry.html.replace(/(?:\d{1,2}(?::\d{2})?\s*(?:AM|PM)|(?:രാവിലെ|വൈകുന്നേരം|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*\d{1,2}(?::\d{2})?\s*മണി)/gi, timeInfo.label);
-          entry.updatedAt = Date.now();
-          saveJSON(STORAGE_KEY, pages);
-        }
-        loadPageForDate(targetDate);
-        aiAssistantModal.classList.remove("open");
-        statusText.textContent = "Updated time to " + timeInfo.label;
-        return;
       }
 
       let newRemId = null;
