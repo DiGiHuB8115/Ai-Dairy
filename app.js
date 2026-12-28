@@ -9,7 +9,7 @@
   const BACKUP_META_KEY = "diary_2027_backup_meta_v17";
   const THEME_CFG_KEY = "diary_2027_theme_cfg_v17";
   const DRIVE_CFG_KEY = "diary_2027_drive_cfg_v17";
-  const DEFAULT_TAGS = ["Reminder", "Birthday", "Wedding", "Anniversary", "Meeting"];
+  const DEFAULT_TAGS = ["Reminder", "Birthday", "Wedding", "Anniversary", "Death Anniversary", "Meeting"];
 
   const diarySheet = document.getElementById("diarySheet");
   const dateBadgeBtn = document.getElementById("dateBadgeBtn");
@@ -1967,7 +1967,7 @@
     const periodMl = hh >= 12 ? "വൈകിട്ട്" : "രാവിലെ";
     return {
       time24: hhStr + ":" + mmStr,
-      label: periodMl + " " + h12 + (mm ? (":" + mmStr) : "") + " മണി",
+      label: mm ? (h12 + ":" + mmStr) : String(h12),
       phrase: matchedPhrase
     };
   }
@@ -1977,9 +1977,8 @@
     const parts = t24.split(":");
     let hh = parseInt(parts[0], 10);
     const mm = parts[1];
-    const periodMl = hh >= 12 ? "വൈകിട്ട്" : "രാവിലെ";
     const h12 = (hh % 12) || 12;
-    return periodMl + " " + h12 + (mm !== "00" ? (":" + mm) : "") + " മണി";
+    return mm !== "00" ? (h12 + ":" + mm) : String(h12);
   }
 
   function smartRefineSubject(text, timeInfo) {
@@ -2007,7 +2006,7 @@
 
     s = s
       .replace(/\b\d{1,2}\s*(?:-?\s*ാം|th|st|nd|rd)?\s*(?:തീയതി|തിയതി)?\b/gi, " ")
-      .replace(/(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)?\s*(?:\d{1,2}(?::\d{2})?\s*)?മണിക്ക്?/g, " ")
+      .replace(/(?:—\s*)?(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)?\s*(?:\d{1,2}(?::\d{2})?\s*)?(?:മണിക്ക്|മണി|am|pm)/gi, " ")
       .replace(/\b(?:രാവിലെ|വൈകിട്ട്|ഉച്ചയ്ക്ക്|രാത്രി)\s*$/g, " ")
       .replace(/\b(\S+)\s+\1\b/g, "$1")
       .replace(/\s+/g, " ")
@@ -2173,6 +2172,11 @@
       ensureTagOption("Wedding");
       if (aiRemDaysBefore) aiRemDaysBefore.value = "2";
       if (aiRemRepeatYearly) aiRemRepeatYearly.checked = true;
+    } else if (/ഡെത്ത്|മരണം|മരണ|ചരമ|death/i.test(t)) {
+      if (aiRemEnable) aiRemEnable.checked = true;
+      ensureTagOption("Death Anniversary");
+      if (aiRemDaysBefore) aiRemDaysBefore.value = "2";
+      if (aiRemRepeatYearly) aiRemRepeatYearly.checked = true;
     } else if (/ആനിവേഴ്സറി|വാർഷികം|anniversary/i.test(t)) {
       if (aiRemEnable) aiRemEnable.checked = true;
       ensureTagOption("Anniversary");
@@ -2195,6 +2199,10 @@
       aiRemRepeatYearly.checked = true;
     }
 
+    // Voice auto-save trigger
+    if (/സേവ്\s*ആക്കിക്കോളൂ|സേവ്\s*ആക്കാം|സേവ്\s*ചെയ്യൂ|സേവ്\s*ചെയ്യാം|ഓക്കേ\s*സേവ്|save\s*now|save\s*it/i.test(t)) {
+      setTimeout(function () { if (aiConfirmBtn) aiConfirmBtn.click(); }, 250);
+    }
     renderAiLivePreview();
   }
 
@@ -2349,8 +2357,8 @@
     aiStyleBold = false;
     aiStyleSize = 16;
     aiStyleColor = "";
-    aiRemDate.value = currentDate;
-    aiRemTime.value = "09:00";
+    aiRemDate.value = "";
+    aiRemTime.value = "";
     aiRemDaysBefore.value = "0";
     if (aiRemEnable) aiRemEnable.checked = false;
     if (aiRemNotifyBar) aiRemNotifyBar.checked = true;
@@ -2391,7 +2399,7 @@
       const timeInfo = (aiRemTime && aiRemTime.value)
         ? { time24: aiRemTime.value, label: formatTimeLabelFrom24(aiRemTime.value) }
         : parsed.timeInfo;
-      const subject = rawMatter ? smartRefineSubject(parsed.subject, null) : "";
+      const subject = rawMatter ? smartRefineSubject(parsed.subject, null).replace(/(?:—\s*){2,}/g, "— ").replace(/[—\s]+$/g, "").trim() : "";
 
       const wantsEditTime = /മാറ്റി|change|edit|എഡിറ്റ്/i.test(cmdRaw) && timeInfo;
       const wantsBellOnly = /ബെൽ|bell/i.test(cmdRaw) && !subject;
